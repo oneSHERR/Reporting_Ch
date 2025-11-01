@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор хранения контейнеров</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button, textarea {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            font-family: monospace;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.remove {
+            background-color: #f44336;
+        }
+        button.remove:hover {
+            background-color: #d32f2f;
+        }
+        button.secondary {
+            background-color: #2196F3;
+        }
+        button.secondary:hover {
+            background-color: #0b7dda;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .total {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            text-align: right;
+        }
+        .rates {
+            background-color: #e9f7fe;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .rates h3 {
+            margin-top: 0;
+        }
+        .tabs {
+            margin-bottom: 20px;
+        }
+        .tab-buttons {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab-button {
+            padding: 10px 20px;
+            background: #f1f1f1;
+            border: none;
+            cursor: pointer;
+            margin-right: 5px;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab-button.active {
+            background: #4CAF50;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px 0;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .example {
+            background-color: #fff3cd;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Калькулятор хранения контейнеров</h1>
+        
+        <div class="rates">
+            <h3>Тарифы на хранение:</h3>
+            <ul>
+                <li>с 1 по 15-е сутки - 0 рублей в сутки</li>
+                <li>с 16 по 30-е сутки - 750 рублей в сутки за 1 ктк</li>
+                <li>с 31 по 45-е сутки - 1388 рублей в сутки за ктк</li>
+                <li>с 46 по 60-е сутки - 2009 рублей в сутки за ктк</li>
+                <li>свыше 60 суток - 2751 рублей в сутки за 1 ктк</li>
+            </ul>
+        </div>
+
+        <div class="tabs">
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="openTab('single')">Один контейнер</button>
+                <button class="tab-button" onclick="openTab('multiple')">Массовый ввод</button>
+            </div>
+            
+            <div id="single" class="tab-content active">
+                <div class="form-group">
+                    <label for="containerNumber">Номер КТК:</label>
+                    <input type="text" id="containerNumber" placeholder="Введите номер контейнера">
+                </div>
+                
+                <div class="form-group">
+                    <label for="returnDate">Дата сдачи КТК:</label>
+                    <input type="date" id="returnDate">
+                </div>
+                
+                <button onclick="addContainer()">Добавить контейнер</button>
+            </div>
+            
+            <div id="multiple" class="tab-content">
+                <div class="form-group">
+                    <label for="bulkInput">Введите данные контейнеров (один контейнер на строку):</label>
+                    <textarea id="bulkInput" placeholder="Формат: номер_ктк дата_сдачи
+Пример:
+TDLU7020523 01.11.2024
+LYGU1057261 02.11.2024
+FFAU4601131 03.11.2024"></textarea>
+                </div>
+                
+                <div class="example">
+                    <strong>Форматы дат, которые понимает программа:</strong><br>
+                    - 01.11.2024<br>
+                    - 01/11/2024<br>
+                    - 2024-11-01<br>
+                    - 01.11.24<br>
+                    Разделитель между номером и датой: пробел или табуляция
+                </div>
+                
+                <button class="secondary" onclick="addMultipleContainers()">Добавить все контейнеры</button>
+                <button onclick="clearBulkInput()">Очистить поле</button>
+            </div>
+        </div>
+
+        <button onclick="clearAll()">Очистить все контейнеры</button>
+        <button class="secondary" onclick="exportToExcel()">Экспорт в Excel</button>
+
+        <table id="containerTable">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Номер КТК</th>
+                    <th>Дата сдачи</th>
+                    <th>Дней хранения</th>
+                    <th>Сумма (руб.)</th>
+                    <th>Действие</th>
+                </tr>
+            </thead>
+            <tbody id="containerList">
+                <!-- Строки будут добавляться здесь -->
+            </tbody>
+        </table>
+
+        <div class="total" id="totalAmount">
+            Общая сумма: 0 руб.
+        </div>
+    </div>
+
+    <script>
+        // Тарифы хранения
+        const rates = [
+            { from: 1, to: 15, rate: 0 },
+            { from: 16, to: 30, rate: 750 },
+            { from: 31, to: 45, rate: 1388 },
+            { from: 46, to: 60, rate: 2009 },
+            { from: 61, to: Infinity, rate: 2751 }
+        ];
+
+        let containers = [];
+
+        // Функция для переключения вкладок
+        function openTab(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-button');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            buttons.forEach(button => button.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Функция парсинга даты из разных форматов
+        function parseDate(dateString) {
+            // Пробуем разные форматы дат
+            const formats = [
+                /(\d{2})\.(\d{2})\.(\d{4})/, // dd.mm.yyyy
+                /(\d{2})\/(\d{2})\/(\d{4})/, // dd/mm/yyyy
+                /(\d{4})-(\d{2})-(\d{2})/,   // yyyy-mm-dd
+                /(\d{2})\.(\d{2})\.(\d{2})/  // dd.mm.yy
+            ];
+            
+            for (const format of formats) {
+                const match = dateString.match(format);
+                if (match) {
+                    let day, month, year;
+                    
+                    if (format === formats[2]) { // yyyy-mm-dd
+                        year = parseInt(match[1]);
+                        month = parseInt(match[2]) - 1;
+                        day = parseInt(match[3]);
+                    } else if (format === formats[3]) { // dd.mm.yy
+                        year = 2000 + parseInt(match[3]);
+                        month = parseInt(match[2]) - 1;
+                        day = parseInt(match[1]);
+                    } else { // dd.mm.yyyy или dd/mm/yyyy
+                        year = parseInt(match[3]);
+                        month = parseInt(match[2]) - 1;
+                        day = parseInt(match[1]);
+                    }
+                    
+                    const date = new Date(year, month, day);
+                    if (!isNaN(date.getTime())) {
+                        return date;
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // Функция расчета стоимости хранения
+        function calculateStorageCost(days) {
+            let totalCost = 0;
+            
+            for (let day = 1; day <= days; day++) {
+                for (const period of rates) {
+                    if (day >= period.from && day <= period.to) {
+                        totalCost += period.rate;
+                        break;
+                    }
+                }
+            }
+            
+            return totalCost;
+        }
+
+        // Функция расчета дней хранения
+        function calculateStorageDays(returnDate) {
+            const returnDateTime = new Date(returnDate);
+            const currentDate = new Date();
+            const timeDiff = currentDate - returnDateTime;
+            const daysDiff = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+            
+            return Math.max(0, daysDiff); // Не может быть отрицательным
+        }
+
+        // Функция добавления контейнера
+        function addContainer() {
+            const containerNumber = document.getElementById('containerNumber').value.trim();
+            const returnDate = document.getElementById('returnDate').value;
+
+            // Проверка ввода
+            if (!containerNumber) {
+                alert('Пожалуйста, введите номер КТК');
+                return;
+            }
+
+            if (!returnDate) {
+                alert('Пожалуйста, выберите дату сдачи');
+                return;
+            }
+
+            // Расчет дней и стоимости
+            const days = calculateStorageDays(returnDate);
+            const cost = calculateStorageCost(days);
+
+            // Добавление в массив
+            const container = {
+                number: containerNumber,
+                returnDate: returnDate,
+                days: days,
+                cost: cost
+            };
+
+            containers.push(container);
+
+            // Обновление таблицы
+            updateTable();
+
+            // Очистка полей ввода
+            document.getElementById('containerNumber').value = '';
+            document.getElementById('returnDate').value = '';
+        }
+
+        // Функция массового добавления контейнеров
+        function addMultipleContainers() {
+            const bulkInput = document.getElementById('bulkInput').value.trim();
+            
+            if (!bulkInput) {
+                alert('Пожалуйста, введите данные контейнеров');
+                return;
+            }
+
+            const lines = bulkInput.split('\n');
+            let addedCount = 0;
+            let errorCount = 0;
+
+            for (const line of lines) {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) continue;
+
+                // Разделяем номер и дату (пробел или табуляция)
+                const parts = trimmedLine.split(/[\s\t]+/);
+                if (parts.length < 2) {
+                    errorCount++;
+                    continue;
+                }
+
+                const containerNumber = parts[0].trim();
+                const dateString = parts[1].trim();
+
+                // Парсим дату
+                const returnDate = parseDate(dateString);
+                if (!returnDate) {
+                    errorCount++;
+                    continue;
+                }
+
+                // Форматируем дату для хранения
+                const formattedDate = returnDate.toISOString().split('T')[0];
+
+                // Расчет дней и стоимости
+                const days = calculateStorageDays(formattedDate);
+                const cost = calculateStorageCost(days);
+
+                // Добавление в массив
+                const container = {
+                    number: containerNumber,
+                    returnDate: formattedDate,
+                    days: days,
+                    cost: cost
+                };
+
+                containers.push(container);
+                addedCount++;
+            }
+
+            // Обновление таблицы
+            updateTable();
+
+            // Сообщение о результате
+            let message = `Добавлено контейнеров: ${addedCount}`;
+            if (errorCount > 0) {
+                message += `\nНе удалось обработать: ${errorCount} строк`;
+            }
+            alert(message);
+
+            // Очистка поля ввода после успешного добавления
+            if (addedCount > 0) {
+                document.getElementById('bulkInput').value = '';
+            }
+        }
+
+        // Функция очистки поля массового ввода
+        function clearBulkInput() {
+            document.getElementById('bulkInput').value = '';
+        }
+
+        // Функция обновления таблицы
+        function updateTable() {
+            const tbody = document.getElementById('containerList');
+            const totalElement = document.getElementById('totalAmount');
+            
+            // Очистка таблицы
+            tbody.innerHTML = '';
+            
+            let totalCost = 0;
+
+            // Заполнение таблицы
+            containers.forEach((container, index) => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${container.number}</td>
+                    <td>${container.returnDate}</td>
+                    <td>${container.days}</td>
+                    <td>${container.cost.toLocaleString('ru-RU')}</td>
+                    <td>
+                        <button class="remove" onclick="removeContainer(${index})">Удалить</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+                totalCost += container.cost;
+            });
+
+            // Обновление общей суммы
+            totalElement.textContent = `Общая сумма: ${totalCost.toLocaleString('ru-RU')} руб.`;
+        }
+
+        // Функция удаления контейнера
+        function removeContainer(index) {
+            containers.splice(index, 1);
+            updateTable();
+        }
+
+        // Функция очистки всех данных
+        function clearAll() {
+            if (confirm('Вы уверены, что хотите удалить все контейнеры?')) {
+                containers = [];
+                updateTable();
+            }
+        }
+
+        // Функция экспорта в Excel
+        function exportToExcel() {
+            if (containers.length === 0) {
+                alert('Нет данных для экспорта');
+                return;
+            }
+
+            let csv = 'Номер КТК,Дата сдачи,Дней хранения,Сумма (руб.)\n';
+            
+            containers.forEach(container => {
+                csv += `"${container.number}","${container.returnDate}",${container.days},${container.cost}\n`;
+            });
+
+            // Добавляем итого
+            const totalCost = containers.reduce((sum, container) => sum + container.cost, 0);
+            csv += `"ИТОГО","",,"${totalCost.toLocaleString('ru-RU')}"\n`;
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `контейнеры_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Установка сегодняшней даты по умолчанию в поле даты
+        document.getElementById('returnDate').valueAsDate = new Date();
+
+        // Пример данных для тестирования
+        document.getElementById('bulkInput').value = `TDLU7020523\t01.11.2024
+LYGU1057261\t02.11.2024
+FFAU4601131\t03.11.2024
+FFAU4581518\t04.11.2024
+SNBU8184813\t05.11.2024
+FFAU4341482\t06.11.2024
+FFAU4468395\t07.11.2024
+EMCU9789514\t08.11.2024
+SNBU8161269\t09.11.2024
+FORU3312574\t10.11.2024`;
+    </script>
+</body>
+</html>
